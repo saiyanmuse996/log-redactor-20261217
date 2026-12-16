@@ -55,13 +55,9 @@ function redactEmails(text) {
     // characters after it both letters.
     let r = at + 1;
     let dot = -1;
-    while (r < n && DOMAIN[text.charCodeAt(r)]) {
-      if (
-        r > at + 3 &&
-        text.charCodeAt(r - 2) === 46 &&
-        ALPHA[text.charCodeAt(r - 1)] &&
-        ALPHA[text.charCodeAt(r)]
-      ) {
+    let code = 0;
+    while (r < n && DOMAIN[(code = text.charCodeAt(r))]) {
+      if (r > at + 3 && text.charCodeAt(r - 2) === 46 && ALPHA[text.charCodeAt(r - 1)] && ALPHA[code]) {
         dot = r - 2;
       }
       r++;
@@ -96,7 +92,13 @@ try {
   files = null;
 }
 if (files && files.length > 0) {
-  const name = files.find((f) => f.endsWith('.in')) || files[0];
+  let name = files[0];
+  for (const f of files) {
+    if (f.endsWith('.in')) {
+      name = f;
+      break;
+    }
+  }
   const text = readFileSync(inputDir + '/' + name, 'latin1');
   writeFileSync(outputDir + '/' + name.replace(/\.in$/, '.out'), redact(text), 'latin1');
 } else {
