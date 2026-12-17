@@ -1,11 +1,15 @@
 // Fastest Log Secret Redactor: mask API keys, emails and card numbers.
 //
 // The three passes run in the brief's order, each on the text the previous
-// pass produced: keys, then emails, then cards. Keys and cards use the
-// brief's own regular expressions, which V8 runs natively and fast. The
-// email pattern is the expensive one as a regex (its first character class
-// matches most of a log, so the engine tries it at nearly every position),
-// so emails are found by scanning for '@' with indexOf instead:
+// pass produced: keys, then emails, then cards. Keys and cards use
+// regular expressions, which V8 runs natively and fast, written in the
+// shape the engine handles cheapest: the key prefixes share their tail
+// ((?:mfk|[sp]k)_ instead of (?:sk|pk|mfk)_) and the card groups are
+// unrolled instead of a counted repetition. Both match exactly the same
+// strings as the brief's patterns. The email pattern is the expensive
+// one as a regex (its first character class matches most of a log, so
+// the engine tries it at nearly every position), so emails are found by
+// scanning for '@' with indexOf instead:
 //
 //   - the local part is the maximal run of local-part characters ending
 //     at the '@' (never reaching back past the previous match), which is
@@ -78,9 +82,9 @@ function redactEmails(text) {
 }
 
 function redact(text) {
-  const keyed = text.replace(/(?:sk|pk|mfk)_[A-Za-z0-9_-]{12,}/g, '[KEY]');
+  const keyed = text.replace(/(?:mfk|[sp]k)_[A-Za-z0-9_-]{12,}/g, '[KEY]');
   const emailed = redactEmails(keyed);
-  return emailed.replace(/\b(?:\d{4}[- ]?){3}\d{4}\b/g, '[CARD]');
+  return emailed.replace(/\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}\b/g, '[CARD]');
 }
 
 const inputDir = process.env.MAKEFUN_INPUT_DIR || '/input';
